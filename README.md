@@ -34,9 +34,9 @@ O projeto foi desenvolvido utilizando uma stack moderna e robusta:
 * **Swagger**: Documentação automática da API.
 
 ### Frontend (Interface)
-* **React** com **Vite**: Biblioteca para construção de interfaces rápidas e reativas.
+* **Angular 17** (standalone components + SSR): Framework para a interface.
 * **TypeScript**: Garantindo integridade dos dados no front-end.
-* **CSS Modules**: Estilização modular e organizada.
+* **Tailwind CSS**: Estilização utilitária, tema amarelo e branco.
 
 ### Banco de Dados
 * **SQLite**: Banco de dados relacional leve e eficiente (arquivo local `dev.db`).

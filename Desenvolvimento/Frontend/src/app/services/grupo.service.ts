@@ -2,10 +2,12 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { Grupo } from '../models/grupo.model';
+import { API_URL } from '../api.config';
+import { paraIso } from '../utils/datas';
 
 @Injectable({ providedIn: 'root' })
 export class GrupoService {
-  private apiUrl = 'http://localhost:3000/grupos'; 
+  private apiUrl = `${API_URL}/grupos`;
 
   constructor(private http: HttpClient) {}
 
@@ -13,10 +15,11 @@ export class GrupoService {
     return this.http.get<Grupo[]>(this.apiUrl);
   }
 
+  /** inicio/fim no formato do datetime-local; são convertidos para ISO antes do envio. */
   pesquisarDisponibilidade(inicio: string, fim: string): Observable<Grupo[]> {
-    let params = new HttpParams()
-        .set('inicio', inicio)
-        .set('fim', fim);
+    const params = new HttpParams()
+      .set('inicio', paraIso(inicio))
+      .set('fim', paraIso(fim));
 
     return this.http.get<Grupo[]>(`${this.apiUrl}/disponibilidade`, { params });
   }

@@ -1,0 +1,197 @@
+<main class="w-full">
+
+  <section class="bg-brand-yellow">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+      <span class="inline-block text-xs font-extrabold uppercase tracking-[0.2em] text-brand-ink/70 mb-2">
+        {{ reserva ? 'Tudo certo' : 'Reserva online' }}
+      </span>
+      <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">
+        {{ reserva ? 'Reserva confirmada!' : 'Reserve seu carro' }}
+      </h1>
+    </div>
+  </section>
+
+  <!-- CONFIRMAÇÃO -->
+  <div *ngIf="reserva" class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+    <div class="card overflow-hidden">
+      <div class="p-8 text-center border-b border-dashed border-stone-200">
+        <div class="w-16 h-16 mx-auto rounded-full bg-green-100 text-green-700 flex items-center justify-center text-3xl mb-4">✓</div>
+        <p class="text-brand-muted text-sm font-semibold">Código da reserva</p>
+        <p class="text-4xl font-extrabold tracking-wider">#{{ reserva.id.toString().padStart(5, '0') }}</p>
+        <p class="text-brand-muted mt-2">Guarde este código. Reserva em nome de <strong class="text-brand-ink">{{ reserva.cliente.nome }}</strong> ({{ reserva.cliente.email }}).</p>
+      </div>
+
+      <dl class="grid sm:grid-cols-2 gap-px bg-stone-200/70">
+        <div class="bg-white p-5">
+          <dt class="field-label">Veículo</dt>
+          <dd class="font-extrabold">{{ reserva.veiculo.modelo.descricao }}</dd>
+          <dd class="text-sm text-brand-muted">{{ reserva.veiculo.cor }} · {{ reserva.veiculo.fabricacaoModelo }} · Placa {{ reserva.veiculo.placa }}</dd>
+        </div>
+        <div class="bg-white p-5">
+          <dt class="field-label">Categoria</dt>
+          <dd class="font-extrabold">{{ reserva.veiculo.modelo.grupo.descricao }}</dd>
+        </div>
+        <div class="bg-white p-5">
+          <dt class="field-label">Retirada</dt>
+          <dd class="font-extrabold">{{ reserva.dataInicio | date: "dd/MM/yyyy 'às' HH:mm" }}</dd>
+        </div>
+        <div class="bg-white p-5">
+          <dt class="field-label">Devolução</dt>
+          <dd class="font-extrabold">{{ reserva.dataFim | date: "dd/MM/yyyy 'às' HH:mm" }}</dd>
+        </div>
+      </dl>
+
+      <div class="bg-brand-soft p-6 flex items-center justify-between">
+        <span class="font-bold">Total da locação</span>
+        <span class="text-3xl font-extrabold">{{ reserva.valorTotal | currency: 'BRL' }}</span>
+      </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-3 justify-center mt-8">
+      <button (click)="novaReserva()" class="btn-primary">Fazer outra reserva</button>
+      <a routerLink="/" class="btn-outline">Voltar ao início</a>
+    </div>
+  </div>
+
+  <!-- FORMULÁRIO -->
+  <form *ngIf="!reserva" #form="ngForm" (ngSubmit)="confirmar(form)" novalidate
+    class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid lg:grid-cols-[1fr_340px] gap-8 items-start">
+
+    <div class="space-y-8">
+
+      <!-- 1. Período -->
+      <section class="card p-6">
+        <h2 class="flex items-center gap-3 text-lg font-extrabold mb-5">
+          <span class="w-8 h-8 rounded-full bg-brand-yellow flex items-center justify-center text-sm">1</span>
+          Período
+        </h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="field">
+            <span class="field-label">Retirada</span>
+            <input type="datetime-local" name="inicio" [(ngModel)]="inicio" [min]="agora"
+              (change)="atualizarDisponibilidade()" required class="field-input">
+          </label>
+          <label class="field">
+            <span class="field-label">Devolução</span>
+            <input type="datetime-local" name="fim" [(ngModel)]="fim" [min]="inicio || agora"
+              (change)="atualizarDisponibilidade()" required class="field-input">
+          </label>
+        </div>
+      </section>
+
+      <!-- 2. Categoria -->
+      <section class="card p-6">
+        <h2 class="flex items-center justify-between gap-3 text-lg font-extrabold mb-5">
+          <span class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-full bg-brand-yellow flex items-center justify-center text-sm">2</span>
+            Categoria
+          </span>
+          <span *ngIf="verificando" class="text-xs font-semibold text-brand-muted">verificando disponibilidade…</span>
+        </h2>
+
+        <div *ngIf="carregando" class="grid sm:grid-cols-2 gap-3">
+          <div *ngFor="let i of [1,2,3,4]" class="h-24 rounded-xl bg-stone-100 animate-pulse"></div>
+        </div>
+
+        <div *ngIf="!carregando" class="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Categoria">
+          <button type="button" *ngFor="let g of grupos" (click)="selecionar(g)" [disabled]="g.disponiveis === 0"
+            role="radio" [attr.aria-checked]="g.id === grupoId"
+            class="text-left rounded-xl border-2 p-4 flex gap-4 items-center transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            [ngClass]="g.id === grupoId ? 'border-brand-yellow-strong bg-brand-soft' : 'border-stone-200 hover:border-brand-yellow bg-white'">
+            <span class="text-3xl">{{ icone(g) }}</span>
+            <span class="flex-1 min-w-0">
+              <span class="block font-extrabold leading-tight">{{ g.descricao }}</span>
+              <span class="block text-sm text-brand-muted">{{ g.valorDiaria | currency: 'BRL' }}/dia</span>
+              <span class="block text-xs font-bold mt-1" [ngClass]="g.disponiveis > 0 ? 'text-green-800' : 'text-red-700'">
+                {{ g.disponiveis > 0 ? g.disponiveis + ' disponível(is)' : 'Esgotado no período' }}
+              </span>
+            </span>
+            <span class="w-5 h-5 rounded-full border-2 shrink-0 flex items-center justify-center"
+              [ngClass]="g.id === grupoId ? 'border-brand-ink' : 'border-stone-300'">
+              <span *ngIf="g.id === grupoId" class="w-2.5 h-2.5 rounded-full bg-brand-ink"></span>
+            </span>
+          </button>
+        </div>
+      </section>
+
+      <!-- 3. Dados -->
+      <section class="card p-6">
+        <h2 class="flex items-center gap-3 text-lg font-extrabold mb-5">
+          <span class="w-8 h-8 rounded-full bg-brand-yellow flex items-center justify-center text-sm">3</span>
+          Seus dados
+        </h2>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="field sm:col-span-2" [class.!border-red-400]="nome.invalid && nome.touched">
+            <span class="field-label">Nome completo *</span>
+            <input name="nome" [(ngModel)]="cliente.nome" #nome="ngModel" required minlength="3"
+              autocomplete="name" placeholder="Como no seu documento" class="field-input">
+          </label>
+          <label class="field" [class.!border-red-400]="email.invalid && email.touched">
+            <span class="field-label">E-mail *</span>
+            <input type="email" name="email" [(ngModel)]="cliente.email" #email="ngModel" required email
+              autocomplete="email" placeholder="voce@email.com" class="field-input">
+          </label>
+          <label class="field" [class.!border-red-400]="cpf.invalid && cpf.touched">
+            <span class="field-label">CPF / CNPJ *</span>
+            <input name="cpfCnpj" [(ngModel)]="cliente.cpfCnpj" #cpf="ngModel" required minlength="11"
+              inputmode="numeric" placeholder="000.000.000-00" class="field-input">
+          </label>
+          <label class="field sm:col-span-2">
+            <span class="field-label">Telefone</span>
+            <input type="tel" name="telefone" [(ngModel)]="cliente.telefone" autocomplete="tel"
+              placeholder="(11) 99999-9999" class="field-input">
+          </label>
+        </div>
+        <p class="text-xs text-brand-muted mt-3">Se você já é cliente, usamos o cadastro existente pelo CPF ou e-mail.</p>
+      </section>
+    </div>
+
+    <!-- RESUMO -->
+    <aside class="card overflow-hidden lg:sticky lg:top-28">
+      <div class="p-6">
+        <h2 class="text-lg font-extrabold mb-4">Resumo</h2>
+
+        <div *ngIf="grupoSelecionado as g; else semGrupo" class="flex items-center gap-3 mb-5">
+          <span class="w-12 h-12 rounded-xl bg-brand-soft flex items-center justify-center text-2xl">{{ icone(g) }}</span>
+          <div>
+            <p class="font-extrabold leading-tight">{{ g.descricao }}</p>
+            <p class="text-xs text-brand-muted">
+              <ng-container *ngFor="let m of g.modelos; let last = last">{{ m.descricao }}{{ last ? '' : ', ' }}</ng-container> ou similar
+            </p>
+          </div>
+        </div>
+        <ng-template #semGrupo>
+          <p class="text-sm text-brand-muted mb-5 rounded-xl border border-dashed border-stone-300 p-4 text-center">
+            Selecione uma categoria
+          </p>
+        </ng-template>
+
+        <dl class="space-y-2 text-sm">
+          <div class="flex justify-between"><dt class="text-brand-muted">Retirada</dt><dd class="font-semibold">{{ inicio | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div class="flex justify-between"><dt class="text-brand-muted">Devolução</dt><dd class="font-semibold">{{ fim | date: 'dd/MM/yyyy HH:mm' }}</dd></div>
+          <div class="flex justify-between"><dt class="text-brand-muted">Diárias</dt><dd class="font-semibold">{{ diarias }}</dd></div>
+          <div *ngIf="grupoSelecionado" class="flex justify-between">
+            <dt class="text-brand-muted">Valor da diária</dt><dd class="font-semibold">{{ grupoSelecionado.valorDiaria | currency: 'BRL' }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="bg-brand-soft p-6">
+        <div class="flex justify-between items-end mb-4">
+          <span class="font-bold">Total</span>
+          <span class="text-3xl font-extrabold">{{ total | currency: 'BRL' }}</span>
+        </div>
+
+        <p *ngIf="erro" class="mb-4 text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">
+          {{ erro }}
+        </p>
+
+        <button type="submit" [disabled]="!podeConfirmar" class="btn-primary w-full py-4 uppercase tracking-wide">
+          <span *ngIf="enviando" class="inline-block animate-spin">↻</span>
+          {{ enviando ? 'Confirmando…' : 'Confirmar reserva' }}
+        </button>
+        <p class="text-[11px] text-center text-brand-muted mt-3">Pagamento na retirada do veículo.</p>
+      </div>
+    </aside>
+  </form>
+</main>

@@ -3,6 +3,8 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterModule } from '@angular/router';
 import { GrupoService } from '../../services/grupo.service';
 import { Grupo } from '../../models/grupo.model';
+import { mensagemDeErro } from '../../utils/datas';
+import { iconeDoGrupo } from '../../utils/grupo-icone';
 
 @Component({
   selector: 'app-frota',
@@ -13,6 +15,8 @@ import { Grupo } from '../../models/grupo.model';
 export class FrotaComponent implements OnInit {
   grupo: Grupo | null = null;
   loading = true;
+  erro = '';
+  icone = iconeDoGrupo;
 
   constructor(
     private route: ActivatedRoute,
@@ -21,18 +25,21 @@ export class FrotaComponent implements OnInit {
 
   ngOnInit() {
     const id = this.route.snapshot.paramMap.get('id');
-    
-    if (id) {
-      this.grupoService.obterPorId(+id).subscribe({
-        next: (dados) => {
-          this.grupo = dados;
-          this.loading = false;
-        },
-        error: (err) => {
-          console.error(err);
-          this.loading = false;
-        }
-      });
+
+    if (!id) {
+      this.loading = false;
+      return;
     }
+
+    this.grupoService.obterPorId(+id).subscribe({
+      next: (dados) => {
+        this.grupo = dados;
+        this.loading = false;
+      },
+      error: (err) => {
+        this.erro = mensagemDeErro(err);
+        this.loading = false;
+      }
+    });
   }
 }

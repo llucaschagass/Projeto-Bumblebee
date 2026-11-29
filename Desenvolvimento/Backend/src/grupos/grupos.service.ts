@@ -29,6 +29,13 @@ export class GruposService {
     const inicio = new Date(inicioString);
     const fim = new Date(fimString);
 
+    if (isNaN(inicio.getTime()) || isNaN(fim.getTime())) {
+      throw new BadRequestException('Datas inválidas. Use o formato ISO (ex: 2025-12-01T10:00).');
+    }
+    if (fim <= inicio) {
+      throw new BadRequestException('A data de devolução deve ser maior que a de retirada.');
+    }
+
     const grupos = await this.prisma.grupo.findMany({
       orderBy: { id: 'asc' },
       include: {

@@ -2,74 +2,124 @@ import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
+/**
+ * Seed idempotente: só popula o banco se ele estiver vazio.
+ * Assim pode rodar em todo `npm run start:dev` sem apagar reservas feitas.
+ * Para recriar tudo do zero use `npm run db:reset`.
+ */
+
+type SeedVeiculo = { placa: string; cor: string; km: number; ano: string };
+type SeedModelo = { descricao: string; marca: string; veiculos: SeedVeiculo[] };
+type SeedGrupo = { descricao: string; valorDiaria: number; modelos: SeedModelo[] };
+
+const grupos: SeedGrupo[] = [
+  {
+    descricao: 'Grupo A - Econômico',
+    valorDiaria: 90,
+    modelos: [
+      {
+        descricao: 'Fiat Mobi Like 1.0',
+        marca: 'Fiat',
+        veiculos: [
+          { placa: 'ABC-1234', cor: 'Branco', km: 15000, ano: '2023/2024' },
+          { placa: 'ABC-1235', cor: 'Prata', km: 8200, ano: '2024/2025' },
+        ],
+      },
+      {
+        descricao: 'Renault Kwid Zen 1.0',
+        marca: 'Renault',
+        veiculos: [{ placa: 'KWD-2024', cor: 'Vermelho', km: 12000, ano: '2023/2024' }],
+      },
+    ],
+  },
+  {
+    descricao: 'Grupo B - Compacto',
+    valorDiaria: 130,
+    modelos: [
+      {
+        descricao: 'Hyundai HB20 1.0 Sense',
+        marca: 'Hyundai',
+        veiculos: [
+          { placa: 'HBV-2020', cor: 'Branco', km: 21000, ano: '2023/2023' },
+          { placa: 'HBV-2021', cor: 'Cinza', km: 4300, ano: '2024/2025' },
+        ],
+      },
+      {
+        descricao: 'Chevrolet Onix LT 1.0 Turbo',
+        marca: 'Chevrolet',
+        veiculos: [{ placa: 'ONX-1010', cor: 'Preto', km: 9800, ano: '2024/2024' }],
+      },
+    ],
+  },
+  {
+    descricao: 'Grupo S - SUV Automático',
+    valorDiaria: 250,
+    modelos: [
+      {
+        descricao: 'Jeep Compass Longitude',
+        marca: 'Jeep',
+        veiculos: [
+          { placa: 'XYZ-9876', cor: 'Preto', km: 5000, ano: '2024/2025' },
+          { placa: 'XYZ-9877', cor: 'Branco', km: 11000, ano: '2023/2024' },
+        ],
+      },
+      {
+        descricao: 'Toyota Corolla Cross XRE',
+        marca: 'Toyota',
+        veiculos: [{ placa: 'CRS-4040', cor: 'Prata', km: 7600, ano: '2024/2025' }],
+      },
+    ],
+  },
+  {
+    descricao: 'Grupo P - Premium Esportivo',
+    valorDiaria: 690,
+    modelos: [
+      {
+        descricao: 'Chevrolet Camaro SS 6.2 V8',
+        marca: 'Chevrolet',
+        veiculos: [{ placa: 'BEE-0001', cor: 'Amarelo', km: 3200, ano: '2023/2024' }],
+      },
+    ],
+  },
+];
+
 async function main() {
-  console.log('Começando a semear o banco...');
+  const existentes = await prisma.grupo.count();
+  if (existentes > 0) {
+    console.log(`Seed ignorado: banco já possui ${existentes} grupo(s).`);
+    return;
+  }
 
-  // 1. Limpando dados antigos
-  await prisma.reserva.deleteMany();
-  await prisma.veiculo.deleteMany();
-  await prisma.veiculoModelo.deleteMany();
-  await prisma.grupo.deleteMany();
-  await prisma.cliente.deleteMany();
+  console.log('Banco vazio. Semeando dados iniciais...');
 
-  // 2. Criando Grupos
-  const grupoA = await prisma.grupo.create({
-    data: {
-      descricao: 'Grupo A - Econômico',
-      valorDiaria: 90.00,
-    },
-  });
+  let seq = 0;
+  for (const g of grupos) {
+    const grupo = await prisma.grupo.create({
+      data: { descricao: g.descricao, valorDiaria: g.valorDiaria },
+    });
 
-  const grupoS = await prisma.grupo.create({
-    data: {
-      descricao: 'Grupo S - SUV Automático',
-      valorDiaria: 250.00,
-    },
-  });
+    for (const m of g.modelos) {
+      const modelo = await prisma.veiculoModelo.create({
+        data: { descricao: m.descricao, marca: m.marca, grupoId: grupo.id },
+      });
 
-  // 3. Criando Modelos
-  const mobi = await prisma.veiculoModelo.create({
-    data: {
-      descricao: 'Fiat Mobi Like 1.0',
-      marca: 'Fiat',
-      grupoId: grupoA.id,
-    },
-  });
+      for (const v of m.veiculos) {
+        seq++;
+        await prisma.veiculo.create({
+          data: {
+            placa: v.placa,
+            chassi: `9BWSEED${String(seq).padStart(10, '0')}`,
+            renavam: String(10000000000 + seq),
+            fabricacaoModelo: v.ano,
+            cor: v.cor,
+            km: v.km,
+            modeloId: modelo.id,
+          },
+        });
+      }
+    }
+  }
 
-  const compass = await prisma.veiculoModelo.create({
-    data: {
-      descricao: 'Jeep Compass Longitude',
-      marca: 'Jeep',
-      grupoId: grupoS.id,
-    },
-  });
-
-  // 4. Criando Veículos
-  await prisma.veiculo.create({
-    data: {
-      placa: 'ABC-1234',
-      chassi: '9BW123456789',
-      renavam: '12345678900',
-      fabricacaoModelo: '2023/2024',
-      cor: 'Branco',
-      km: 15000,
-      modeloId: mobi.id,
-    },
-  });
-
-  await prisma.veiculo.create({
-    data: {
-      placa: 'XYZ-9876',
-      chassi: '9BW987654321',
-      renavam: '00987654321',
-      fabricacaoModelo: '2024/2025',
-      cor: 'Preto',
-      km: 5000,
-      modeloId: compass.id,
-    },
-  });
-
-  // 5. Criando Cliente
   await prisma.cliente.create({
     data: {
       nome: 'João da Silva',
@@ -79,7 +129,7 @@ async function main() {
     },
   });
 
-  console.log('Banco semeado com sucesso!');
+  console.log(`Banco semeado: ${grupos.length} grupos, ${seq} veículos e 1 cliente.`);
 }
 
 main()

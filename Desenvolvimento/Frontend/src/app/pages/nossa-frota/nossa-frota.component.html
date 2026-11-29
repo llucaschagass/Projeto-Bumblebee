@@ -1,67 +1,66 @@
-<main class="w-full bg-gray-50">
+<main class="w-full">
 
-
-    <section class="bg-brand-dark py-20 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-gray-800 to-transparent"></div>
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-            <span class="text-brand-yellow font-bold tracking-widest uppercase text-xs mb-3 block">Bumblebee
-                Collection</span>
-            <h1 class="text-4xl md:text-5xl font-black text-white mb-4">Nossa Frota</h1>
-            <p class="text-gray-400 max-w-2xl mx-auto">Conheça as categorias que preparamos para você. Do econômico ao
-                esportivo, sempre a melhor escolha.</p>
+    <section class="bg-brand-yellow relative overflow-hidden">
+        <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-white/25"></div>
+        <div class="absolute right-40 bottom-[-6rem] w-56 h-56 rounded-full bg-brand-yellow-strong/40"></div>
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 relative z-10">
+            <span class="inline-block text-xs font-extrabold uppercase tracking-[0.2em] text-brand-ink/70 mb-3">
+                Bumblebee Collection
+            </span>
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-brand-ink mb-4">Nossa Frota</h1>
+            <p class="text-brand-ink/80 max-w-2xl text-lg">
+                Conheça as categorias que preparamos para você. Do econômico ao esportivo, sempre a melhor escolha.
+            </p>
         </div>
     </section>
 
-
     <div *ngIf="loading" class="flex justify-center items-center py-40">
-        <div class="animate-spin rounded-full h-12 w-12 border-t-2 border-brand-yellow"></div>
+        <div class="animate-spin rounded-full h-12 w-12 border-4 border-brand-soft border-t-brand-yellow-strong"></div>
     </div>
 
+    <div *ngIf="!loading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
 
-    <div *ngIf="!loading" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20">
-
-        <div *ngIf="grupos.length === 0"
-            class="text-center py-20 bg-white rounded-2xl border-dashed border-2 border-gray-200">
-            <p class="text-gray-400">Nenhuma categoria cadastrada no momento.</p>
+        <div *ngIf="erro" class="text-center py-16 card border-dashed">
+            <p class="font-bold text-brand-ink mb-2">Não foi possível carregar a frota.</p>
+            <p class="text-brand-muted text-sm mb-6">{{ erro }}</p>
+            <button (click)="carregarGrupos()" class="btn-outline">Tentar novamente</button>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <div *ngIf="!erro && grupos.length === 0" class="text-center py-20 card border-dashed">
+            <p class="text-brand-muted">Nenhuma categoria cadastrada no momento.</p>
+        </div>
 
-            <div *ngFor="let grupo of grupos"
-                class="bg-white rounded-2xl shadow-lg border border-gray-100 overflow-hidden group hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 cursor-default relative">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <article *ngFor="let grupo of grupos"
+                class="card overflow-hidden group transition-all duration-300 hover:shadow-card-hover hover:-translate-y-1 flex flex-col">
 
-
-                <div
-                    class="absolute top-0 left-0 w-full h-1 bg-brand-yellow scale-x-0 group-hover:scale-x-100 transition-transform duration-500 origin-left">
+                <div class="h-40 bg-brand-soft flex items-center justify-center relative overflow-hidden">
+                    <div class="absolute w-48 h-48 rounded-full bg-brand-yellow/60 -bottom-24 group-hover:scale-125 transition-transform duration-500"></div>
+                    <span class="relative text-6xl group-hover:scale-110 transition-transform duration-300">{{ icone(grupo) }}</span>
                 </div>
 
-                <div class="p-8">
-                    <div class="flex justify-between items-start mb-6">
-                        <span
-                            class="inline-block bg-gray-100 text-gray-500 text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">
-                            Categoria
-                        </span>
-                        <div class="text-right">
-                            <p class="text-xs text-gray-400 font-bold uppercase mb-1">A partir de</p>
-                            <p class="text-2xl font-black text-brand-dark">R$ {{ grupo.valorDiaria }}</p>
+                <div class="p-6 flex-1 flex flex-col">
+                    <div class="flex justify-between items-start gap-4 mb-3">
+                        <h3 class="text-xl font-extrabold text-brand-ink leading-tight">{{ grupo.descricao }}</h3>
+                        <div class="text-right shrink-0">
+                            <p class="text-[11px] text-brand-muted font-bold uppercase">a partir de</p>
+                            <p class="text-xl font-extrabold">{{ grupo.valorDiaria | currency: 'BRL' }}</p>
                         </div>
                     </div>
 
-                    <h3 class="text-2xl font-black text-gray-900 mb-4 group-hover:text-brand-dark transition-colors">{{
-                        grupo.descricao }}</h3>
+                    <ul class="flex flex-wrap gap-2 mb-6">
+                        <li *ngFor="let m of grupo.modelos"
+                            class="text-xs font-semibold bg-stone-100 text-stone-700 rounded-full px-3 py-1">
+                            {{ m.descricao }}
+                        </li>
+                    </ul>
 
-                    <div
-                        class="h-32 bg-gray-50 rounded-xl mb-6 flex items-center justify-center text-4xl group-hover:bg-brand-yellow/10 transition-colors">
-                        🚗
+                    <div class="mt-auto grid grid-cols-2 gap-3">
+                        <a [routerLink]="['/grupo', grupo.id]" class="btn-outline text-sm !px-3">Ver modelos</a>
+                        <a routerLink="/reservar" [queryParams]="{ grupoId: grupo.id }" class="btn-primary text-sm !px-3">Reservar</a>
                     </div>
-
-                    <a [routerLink]="['/grupo', grupo.id]"
-                        class="block w-full py-4 rounded-xl bg-brand-dark text-white font-bold text-center uppercase tracking-wider text-sm hover:bg-brand-yellow hover:text-brand-dark transition-all shadow-md">
-                        Ver Modelos
-                    </a>
                 </div>
-            </div>
-
+            </article>
         </div>
     </div>
 

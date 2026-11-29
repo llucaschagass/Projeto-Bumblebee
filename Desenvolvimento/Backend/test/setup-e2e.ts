@@ -1,0 +1,9 @@
+import { execSync } from 'node:child_process';
+
+// Recria o banco de teste do zero (migrations + seed) antes da suíte
+export default function setup() {
+  execSync('npx prisma migrate reset --force', {
+    stdio: 'inherit',
+    env: { ...process.env, DATABASE_URL: 'file:./test.db' },
+  });
+}
