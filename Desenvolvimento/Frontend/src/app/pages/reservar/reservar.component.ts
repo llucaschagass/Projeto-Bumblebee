@@ -2,8 +2,10 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { FormsModule, NgForm } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
 import { GrupoService } from '../../services/grupo.service';
 import { ReservaService } from '../../services/reserva.service';
+import { AuthService } from '../../services/auth.service';
 import { Grupo } from '../../models/grupo.model';
 import { ClienteInput, Reserva } from '../../models/reserva.model';
 import { calcularDiarias, mensagemDeErro, paraInputLocal, paraIso, periodoPadrao } from '../../utils/datas';
@@ -14,6 +16,8 @@ import { iconeDoGrupo } from '../../utils/grupo-icone';
   standalone: true,
   imports: [CommonModule, RouterModule, FormsModule],
   templateUrl: './reservar.component.html',
+  // Conteúdo muda conforme login (que só existe no navegador)
+  host: { ngSkipHydration: 'true' },
 })
 export class ReservarComponent implements OnInit {
   grupos: Grupo[] = [];
@@ -29,6 +33,8 @@ export class ReservarComponent implements OnInit {
   verificando = false;
   enviando = false;
   erro = '';
+  /** O e-mail/CPF informado já tem conta: precisa entrar para reservar. */
+  precisaEntrar = false;
   reserva: Reserva | null = null;
 
   icone = iconeDoGrupo;
@@ -38,7 +44,19 @@ export class ReservarComponent implements OnInit {
     private router: Router,
     private grupoService: GrupoService,
     private reservaService: ReservaService,
+    public auth: AuthService,
   ) {}
+
+  /** URL atual (com período e grupo) para voltar depois do login. */
+  get urlAtual(): string {
+    return this.router.createUrlTree(['/reservar'], {
+      queryParams: { grupoId: this.grupoId ?? undefined, inicio: this.inicio, fim: this.fim },
+    }).toString();
+  }
+
+  sairDaConta() {
+    this.auth.sair();
+  }
 
   ngOnInit() {
     const q = this.route.snapshot.queryParamMap;
@@ -67,9 +85,15 @@ export class ReservarComponent implements OnInit {
     return !!this.grupoSelecionado && this.grupoSelecionado.disponiveis > 0 && this.diarias > 0 && !this.enviando;
   }
 
-  /** Recalcula quantos carros estão livres por grupo no período escolhido. */
-  atualizarDisponibilidade() {
-    this.erro = '';
+  /**
+   * Recalcula quantos carros estão livres por grupo no período escolhido.
+   * @param manterErro true quando chamado após uma falha ao reservar, para não apagar a mensagem.
+   */
+  atualizarDisponibilidade(manterErro = false) {
+    if (!manterErro) {
+      this.erro = '';
+      this.precisaEntrar = false;
+    }
     if (this.diarias === 0) {
       this.carregando = false;
       this.erro = 'A devolução precisa ser depois da retirada.';
@@ -109,13 +133,17 @@ export class ReservarComponent implements OnInit {
 
     this.enviando = true;
     this.erro = '';
+    this.precisaEntrar = false;
 
     this.reservaService
       .criar({
         dataInicio: paraIso(this.inicio),
         dataFim: paraIso(this.fim),
         grupoId: this.grupoId,
-        cliente: { ...this.cliente, telefone: this.cliente.telefone || undefined },
+        // Logado: a API usa a conta do token
+        cliente: this.auth.logado()
+          ? undefined
+          : { ...this.cliente, telefone: this.cliente.telefone || undefined },
       })
       .subscribe({
         next: (reserva) => {
@@ -126,8 +154,9 @@ export class ReservarComponent implements OnInit {
         error: (err) => {
           this.enviando = false;
           this.erro = mensagemDeErro(err, 'Não foi possível concluir a reserva.');
+          this.precisaEntrar = err instanceof HttpErrorResponse && err.status === 409;
           // A disponibilidade pode ter mudado enquanto o usuário preenchia
-          this.atualizarDisponibilidade();
+          this.atualizarDisponibilidade(true);
         },
       });
   }

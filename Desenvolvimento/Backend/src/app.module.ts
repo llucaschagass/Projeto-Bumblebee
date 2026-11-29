@@ -4,6 +4,7 @@ import { VeiculosModelosModule } from './veiculos-modelos/veiculos-modelos.modul
 import { VeiculosModule } from './veiculos/veiculos.module';
 import { ClientesModule } from './clientes/clientes.module';
 import { ReservasModule } from './reservas/reservas.module';
+import { AuthModule } from './auth/auth.module';
 
 @Module({
   imports: [
@@ -12,6 +13,7 @@ import { ReservasModule } from './reservas/reservas.module';
     VeiculosModule,
     ClientesModule,
     ReservasModule,
+    AuthModule,
   ],
   controllers: [],
   providers: [],

@@ -1,0 +1,130 @@
+<main class="w-full">
+
+  <section class="bg-brand-yellow">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
+      <div>
+        <span class="inline-block text-xs font-extrabold uppercase tracking-[0.2em] text-brand-ink/70 mb-2">Área do cliente</span>
+        <h1 class="text-3xl md:text-4xl font-extrabold tracking-tight">Olá, {{ primeiroNome }}</h1>
+        <p class="text-brand-ink/75 mt-1">{{ auth.cliente()?.email }}</p>
+      </div>
+      <a routerLink="/reservar"
+        class="inline-flex justify-center items-center bg-brand-ink text-white font-extrabold rounded-xl px-6 py-3 hover:bg-stone-800 transition-colors">
+        + Nova reserva
+      </a>
+    </div>
+  </section>
+
+  <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    <!-- Abas -->
+    <div class="flex items-center justify-between gap-4 mb-6">
+      <div class="bg-stone-100 p-1 rounded-xl inline-grid grid-cols-2" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="aba === 'proximas'" (click)="aba = 'proximas'"
+          class="px-5 py-2 rounded-lg text-sm font-extrabold transition-all"
+          [ngClass]="aba === 'proximas' ? 'bg-white shadow-sm' : 'text-brand-muted hover:text-brand-ink'">
+          Próximas <span class="ml-1 text-xs opacity-60">{{ proximas.length }}</span>
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="aba === 'historico'" (click)="aba = 'historico'"
+          class="px-5 py-2 rounded-lg text-sm font-extrabold transition-all"
+          [ngClass]="aba === 'historico' ? 'bg-white shadow-sm' : 'text-brand-muted hover:text-brand-ink'">
+          Histórico <span class="ml-1 text-xs opacity-60">{{ historico.length }}</span>
+        </button>
+      </div>
+    </div>
+
+    <div *ngIf="aviso" role="status"
+      class="mb-6 flex items-center gap-3 rounded-xl border border-green-200 bg-green-50 px-4 py-3 text-sm font-semibold text-green-900">
+      <span class="w-6 h-6 shrink-0 rounded-full bg-green-600 text-white text-xs flex items-center justify-center">✓</span>
+      <span class="flex-1">{{ aviso }} Ela está no seu histórico.</span>
+      <button type="button" (click)="aba = 'historico'; aviso = ''" class="font-extrabold underline underline-offset-4">Ver histórico</button>
+      <button type="button" (click)="aviso = ''" aria-label="Fechar aviso" class="text-green-700 hover:text-green-900 px-1">✕</button>
+    </div>
+
+    <!-- Carregando -->
+    <div *ngIf="carregando" class="space-y-4">
+      <div *ngFor="let i of [1,2]" class="h-40 rounded-2xl bg-stone-100 animate-pulse"></div>
+    </div>
+
+    <!-- Erro -->
+    <div *ngIf="!carregando && erro" class="text-center py-16 card border-dashed">
+      <p class="font-bold mb-2">Não foi possível carregar suas reservas.</p>
+      <p class="text-brand-muted text-sm mb-6">{{ erro }}</p>
+      <button (click)="carregar()" class="btn-outline">Tentar novamente</button>
+    </div>
+
+    <!-- Vazio -->
+    <div *ngIf="!carregando && !erro && lista.length === 0" class="text-center py-16 card border-dashed">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-brand-soft flex items-center justify-center text-2xl mb-4">🗓️</div>
+      <p class="font-extrabold text-lg mb-1">
+        {{ aba === 'proximas' ? 'Nenhuma reserva programada' : 'Nada no histórico ainda' }}
+      </p>
+      <p class="text-brand-muted text-sm mb-6">Quando você reservar um carro, ele aparece aqui.</p>
+      <a routerLink="/reservar" class="btn-primary">Fazer uma reserva</a>
+    </div>
+
+    <!-- Lista -->
+    <div *ngIf="!carregando && !erro" class="space-y-4">
+      <article *ngFor="let r of lista" class="card overflow-hidden"
+        [class.opacity-75]="r.status === 'CANCELADA'">
+        <div class="grid md:grid-cols-[1fr_auto]">
+
+          <div class="p-6 flex gap-5">
+            <div class="hidden sm:flex w-16 h-16 shrink-0 rounded-2xl bg-brand-soft items-center justify-center text-3xl">
+              {{ icone(r) }}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2 mb-1">
+                <span class="text-xs font-bold text-brand-muted">#{{ r.id.toString().padStart(5, '0') }}</span>
+                <span class="text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full"
+                  [ngClass]="rotuloStatus(r).classe">{{ rotuloStatus(r).texto }}</span>
+              </div>
+              <h2 class="text-lg font-extrabold leading-snug">{{ r.veiculo.modelo.descricao }}</h2>
+              <p class="text-sm text-brand-muted">
+                {{ r.veiculo.modelo.grupo.descricao }} · {{ r.veiculo.cor }} · Placa {{ r.veiculo.placa }}
+              </p>
+
+              <div class="mt-4 grid grid-cols-2 gap-4 max-w-md">
+                <div>
+                  <p class="field-label">Retirada</p>
+                  <p class="font-bold text-sm">{{ r.dataInicio | date: "EEE, dd 'de' MMM yyyy · HH:mm" }}</p>
+                </div>
+                <div>
+                  <p class="field-label">Devolução</p>
+                  <p class="font-bold text-sm">{{ r.dataFim | date: "EEE, dd 'de' MMM yyyy · HH:mm" }}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-brand-cream md:border-l border-t md:border-t-0 border-stone-200/70 p-6 md:w-64 flex flex-col justify-between gap-4">
+            <div>
+              <p class="field-label">Total · {{ diarias(r.dataInicio, r.dataFim) }} diária(s)</p>
+              <p class="text-2xl font-extrabold" [class.line-through]="r.status === 'CANCELADA'">
+                {{ r.valorTotal | currency: 'BRL' }}
+              </p>
+            </div>
+
+            <div *ngIf="podeCancelar(r)">
+              <button *ngIf="confirmandoId !== r.id" type="button" (click)="confirmandoId = r.id"
+                class="w-full text-sm font-bold text-red-700 border border-red-200 rounded-xl py-2.5 hover:bg-red-50 transition-colors">
+                Cancelar reserva
+              </button>
+              <div *ngIf="confirmandoId === r.id" class="space-y-2">
+                <p class="text-xs font-semibold text-brand-ink">Cancelar esta reserva?</p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" (click)="confirmandoId = null" [disabled]="cancelandoId === r.id"
+                    class="text-sm font-bold rounded-xl py-2.5 border border-stone-300 hover:bg-white">Voltar</button>
+                  <button type="button" (click)="cancelar(r)" [disabled]="cancelandoId === r.id"
+                    class="text-sm font-bold rounded-xl py-2.5 bg-red-600 text-white hover:bg-red-700 disabled:opacity-60">
+                    {{ cancelandoId === r.id ? '…' : 'Sim, cancelar' }}
+                  </button>
+                </div>
+              </div>
+            </div>
+            <p *ngIf="erroCancelamento[r.id]" class="text-xs font-semibold text-red-700">{{ erroCancelamento[r.id] }}</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>

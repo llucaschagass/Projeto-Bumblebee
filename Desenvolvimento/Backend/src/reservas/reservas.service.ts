@@ -1,8 +1,9 @@
-import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, NotFoundException, ConflictException } from '@nestjs/common';
 import { CreateReservaDto } from './dto/create-reserva.dto';
 import { UpdateReservaDto } from './dto/update-reserva.dto';
 import { PrismaService } from '../prisma.service';
 import { CreateClienteDto } from '../clientes/dto/create-cliente.dto';
+import { clientePublico, normalizarEmail } from '../clientes/cliente-publico';
 
 const veiculoComModelo = { include: { modelo: { include: { grupo: true } } } } as const;
 
@@ -94,21 +95,21 @@ export class ReservasService {
         valorTotal: total,
         status: 'ATIVA',
       },
-      include: { cliente: true, veiculo: veiculoComModelo },
+      include: { cliente: { select: clientePublico }, veiculo: veiculoComModelo },
     });
   }
 
   findAll() {
     return this.prisma.reserva.findMany({
       orderBy: { id: 'desc' },
-      include: { cliente: true, veiculo: veiculoComModelo },
+      include: { cliente: { select: clientePublico }, veiculo: veiculoComModelo },
     });
   }
 
   async findOne(id: number) {
     const reserva = await this.prisma.reserva.findUnique({
       where: { id },
-      include: { cliente: true, veiculo: veiculoComModelo },
+      include: { cliente: { select: clientePublico }, veiculo: veiculoComModelo },
     });
     if (!reserva) throw new NotFoundException(`Reserva com ID ${id} não encontrada.`);
     return reserva;
@@ -143,10 +144,16 @@ export class ReservasService {
       throw new BadRequestException('Informe o cliente (clienteId) ou os dados do cliente (cliente).');
     }
     this.validarCliente(c);
+    const email = normalizarEmail(c.email);
 
     const existente = await this.prisma.cliente.findFirst({
-      where: { OR: [{ cpfCnpj: c.cpfCnpj }, { email: c.email }] },
+      where: { OR: [{ cpfCnpj: c.cpfCnpj }, { email }] },
     });
+
+    if (existente?.senhaHash) {
+      // Quem tem conta precisa estar logado: evita que terceiros reservem/alterem dados em nome dele
+      throw new ConflictException('Este e-mail ou CPF/CNPJ já possui conta. Entre na sua conta para reservar.');
+    }
 
     if (existente) {
       // Só atualiza dados de contato; não troca CPF/e-mail de um cadastro existente
@@ -158,7 +165,7 @@ export class ReservasService {
     }
 
     const novo = await this.prisma.cliente.create({
-      data: { nome: c.nome, email: c.email, cpfCnpj: c.cpfCnpj, telefone: c.telefone },
+      data: { nome: c.nome, email, cpfCnpj: c.cpfCnpj, telefone: c.telefone },
     });
     return novo.id;
   }

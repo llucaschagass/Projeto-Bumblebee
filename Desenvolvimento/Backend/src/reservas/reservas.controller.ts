@@ -1,8 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UseGuards } from '@nestjs/common';
 import { ReservasService } from './reservas.service';
 import { CreateReservaDto } from './dto/create-reserva.dto';
 import { UpdateReservaDto } from './dto/update-reserva.dto';
-import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import { ClienteId, OptionalAuthGuard } from '../auth/auth.guard';
 
 @ApiTags('Reservas')
 @Controller('reservas')
@@ -10,8 +11,16 @@ export class ReservasController {
   constructor(private readonly reservasService: ReservasService) {}
 
   @Post()
-  @ApiOperation({ summary: 'Cria uma reserva e calcula o valor total automaticamente' })
-  create(@Body() createReservaDto: CreateReservaDto) {
+  @ApiBearerAuth()
+  @UseGuards(OptionalAuthGuard)
+  @ApiOperation({
+    summary: 'Cria uma reserva e calcula o valor total automaticamente',
+    description: 'Com token (cliente logado) a reserva vai para a conta dele e os dados de cliente do body são ignorados.',
+  })
+  create(@Body() createReservaDto: CreateReservaDto, @ClienteId() clienteLogado?: number) {
+    if (clienteLogado) {
+      createReservaDto = { ...createReservaDto, clienteId: clienteLogado, cliente: undefined };
+    }
     return this.reservasService.create(createReservaDto);
   }
 

@@ -5,6 +5,13 @@ import { json, urlencoded } from 'express';
 import { PrismaExceptionFilter } from './prisma-exception.filter';
 
 async function bootstrap() {
+  // Carrega o .env (JWT_SECRET etc.) — o Prisma lê o DATABASE_URL por conta própria
+  try {
+    process.loadEnvFile();
+  } catch {
+    console.warn('Arquivo .env não encontrado; usando variáveis do ambiente.');
+  }
+
   const app = await NestFactory.create(AppModule);
 
   app.use(json({ limit: '50mb' }));

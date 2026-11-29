@@ -11,6 +11,9 @@ export function setupSwagger(app: INestApplication) {
     .addTag('Veículos', 'Gestão da frota física')
     .addTag('Clientes', 'Cadastro de clientes')
     .addTag('Reservas', 'Locações e devoluções')
+    .addTag('Autenticação', 'Cadastro e login de clientes')
+    .addTag('Minha Conta', 'Área do cliente logado')
+    .addBearerAuth()
     .build();
 
   const document = SwaggerModule.createDocument(app, config);

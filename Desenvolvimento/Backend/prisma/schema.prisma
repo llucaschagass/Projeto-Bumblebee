@@ -59,6 +59,8 @@ model Cliente {
   email       String   @unique
   cpfCnpj     String   @unique
   telefone    String?
+  // Hash bcrypt da senha. Nulo = cliente que reservou sem criar conta.
+  senhaHash   String?
   inseridoEm  DateTime @default(now())
 
   // Relacionamento: Um cliente faz várias reservas

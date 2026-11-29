@@ -9,7 +9,7 @@ export interface NovaReserva {
   dataInicio: string;
   dataFim: string;
   grupoId: number;
-  cliente: ClienteInput;
+  cliente?: ClienteInput;
 }
 
 export interface Reserva {

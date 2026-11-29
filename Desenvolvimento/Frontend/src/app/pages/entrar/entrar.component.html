@@ -1,0 +1,127 @@
+<main class="w-full min-h-[calc(100vh-76px)] grid lg:grid-cols-2">
+
+  <!-- Lado amarelo -->
+  <section class="hidden lg:flex bg-brand-yellow relative overflow-hidden items-center">
+    <div class="absolute -right-24 -top-24 w-96 h-96 rounded-full bg-white/25"></div>
+    <div class="absolute -left-16 -bottom-28 w-80 h-80 rounded-full bg-brand-yellow-strong/40"></div>
+    <div class="relative z-10 px-16 max-w-xl">
+      <div class="w-14 h-14 rounded-2xl bg-brand-ink text-brand-yellow flex items-center justify-center mb-8">
+        <app-bee-icon [size]="34" [stroke]="1.6"></app-bee-icon>
+      </div>
+      <h1 class="text-4xl font-extrabold tracking-tight leading-tight mb-4">Sua área do cliente Bumblebee.</h1>
+      <p class="text-brand-ink/80 text-lg mb-10">Acompanhe suas reservas, veja os detalhes do veículo e cancele quando precisar.</p>
+      <ul class="space-y-3 font-semibold">
+        <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-ink text-brand-yellow text-xs flex items-center justify-center">✓</span>Histórico de todas as reservas</li>
+        <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-ink text-brand-yellow text-xs flex items-center justify-center">✓</span>Reserve sem redigitar seus dados</li>
+        <li class="flex items-center gap-3"><span class="w-6 h-6 rounded-full bg-brand-ink text-brand-yellow text-xs flex items-center justify-center">✓</span>Cancelamento online antes da retirada</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Formulário -->
+  <section class="flex items-center justify-center px-4 py-12">
+    <div class="w-full max-w-md">
+
+      <div class="bg-stone-100 p-1 rounded-xl grid grid-cols-2 mb-8" role="tablist">
+        <button type="button" role="tab" [attr.aria-selected]="modo === 'entrar'" (click)="trocar('entrar')"
+          class="py-2.5 rounded-lg text-sm font-extrabold transition-all"
+          [ngClass]="modo === 'entrar' ? 'bg-white shadow-sm text-brand-ink' : 'text-brand-muted hover:text-brand-ink'">
+          Entrar
+        </button>
+        <button type="button" role="tab" [attr.aria-selected]="modo === 'cadastro'" (click)="trocar('cadastro')"
+          class="py-2.5 rounded-lg text-sm font-extrabold transition-all"
+          [ngClass]="modo === 'cadastro' ? 'bg-white shadow-sm text-brand-ink' : 'text-brand-muted hover:text-brand-ink'">
+          Criar conta
+        </button>
+      </div>
+
+      <h2 class="text-3xl font-extrabold tracking-tight mb-2">
+        {{ modo === 'entrar' ? 'Bem-vindo de volta' : 'Crie sua conta' }}
+      </h2>
+      <p class="text-brand-muted mb-8">
+        {{ modo === 'entrar'
+          ? 'Entre para ver e gerenciar suas reservas.'
+          : 'Já reservou com a gente? Use o mesmo e-mail e CPF para ver suas reservas antigas.' }}
+      </p>
+
+      <p *ngIf="aviso" class="mb-5 text-sm font-semibold text-yellow-900 bg-brand-soft border border-brand-yellow rounded-xl px-4 py-3">
+        {{ aviso }}
+      </p>
+
+      <!-- ENTRAR -->
+      <form *ngIf="modo === 'entrar'" #f="ngForm" (ngSubmit)="enviar(f)" novalidate class="space-y-3">
+        <label class="field block" [class.!border-red-400]="em.invalid && em.touched">
+          <span class="field-label">E-mail</span>
+          <input type="email" name="email" [(ngModel)]="login.email" #em="ngModel" required email
+            autocomplete="email" placeholder="voce@email.com" class="field-input">
+        </label>
+        <label class="field block" [class.!border-red-400]="se.invalid && se.touched">
+          <span class="field-label">Senha</span>
+          <div class="flex items-center gap-2">
+            <input [type]="mostrarSenha ? 'text' : 'password'" name="senha" [(ngModel)]="login.senha" #se="ngModel"
+              required autocomplete="current-password" placeholder="Sua senha" class="field-input">
+            <button type="button" (click)="mostrarSenha = !mostrarSenha"
+              class="text-xs font-bold text-brand-muted hover:text-brand-ink">{{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+        </label>
+
+        <p *ngIf="erro" class="text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{{ erro }}</p>
+
+        <button type="submit" [disabled]="enviando" class="btn-primary w-full py-4 !mt-6">
+          <span *ngIf="enviando" class="inline-block animate-spin">↻</span>
+          {{ enviando ? 'Entrando…' : 'Entrar' }}
+        </button>
+        <p class="text-center text-sm text-brand-muted pt-2">
+          Não tem conta?
+          <button type="button" (click)="trocar('cadastro')" class="font-extrabold text-brand-ink underline underline-offset-4 decoration-brand-yellow decoration-2">Criar agora</button>
+        </p>
+      </form>
+
+      <!-- CADASTRO -->
+      <form *ngIf="modo === 'cadastro'" #f="ngForm" (ngSubmit)="enviar(f)" novalidate class="space-y-3">
+        <label class="field block" [class.!border-red-400]="no.invalid && no.touched">
+          <span class="field-label">Nome completo</span>
+          <input name="nome" [(ngModel)]="cadastro.nome" #no="ngModel" required minlength="3" autocomplete="name"
+            placeholder="Como no seu documento" class="field-input">
+        </label>
+        <div class="grid sm:grid-cols-2 gap-3">
+          <label class="field block" [class.!border-red-400]="ce.invalid && ce.touched">
+            <span class="field-label">E-mail</span>
+            <input type="email" name="email" [(ngModel)]="cadastro.email" #ce="ngModel" required email
+              autocomplete="email" placeholder="voce@email.com" class="field-input">
+          </label>
+          <label class="field block" [class.!border-red-400]="cp.invalid && cp.touched">
+            <span class="field-label">CPF / CNPJ</span>
+            <input name="cpfCnpj" [(ngModel)]="cadastro.cpfCnpj" #cp="ngModel" required minlength="11"
+              inputmode="numeric" placeholder="000.000.000-00" class="field-input">
+          </label>
+        </div>
+        <label class="field block">
+          <span class="field-label">Telefone (opcional)</span>
+          <input type="tel" name="telefone" [(ngModel)]="cadastro.telefone" autocomplete="tel"
+            placeholder="(11) 99999-9999" class="field-input">
+        </label>
+        <label class="field block" [class.!border-red-400]="cs.invalid && cs.touched">
+          <span class="field-label">Senha</span>
+          <div class="flex items-center gap-2">
+            <input [type]="mostrarSenha ? 'text' : 'password'" name="senha" [(ngModel)]="cadastro.senha" #cs="ngModel"
+              required minlength="6" autocomplete="new-password" placeholder="Mínimo de 6 caracteres" class="field-input">
+            <button type="button" (click)="mostrarSenha = !mostrarSenha"
+              class="text-xs font-bold text-brand-muted hover:text-brand-ink">{{ mostrarSenha ? 'Ocultar' : 'Mostrar' }}</button>
+          </div>
+        </label>
+
+        <p *ngIf="erro" class="text-sm font-semibold text-red-700 bg-red-50 border border-red-200 rounded-xl px-4 py-3">{{ erro }}</p>
+
+        <button type="submit" [disabled]="enviando" class="btn-primary w-full py-4 !mt-6">
+          <span *ngIf="enviando" class="inline-block animate-spin">↻</span>
+          {{ enviando ? 'Criando conta…' : 'Criar conta' }}
+        </button>
+        <p class="text-center text-sm text-brand-muted pt-2">
+          Já tem conta?
+          <button type="button" (click)="trocar('entrar')" class="font-extrabold text-brand-ink underline underline-offset-4 decoration-brand-yellow decoration-2">Entrar</button>
+        </p>
+      </form>
+    </div>
+  </section>
+</main>
