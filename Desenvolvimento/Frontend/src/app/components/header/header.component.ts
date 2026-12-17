@@ -11,7 +11,10 @@ import { AuthService } from '../../services/auth.service';
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
   // O estado de login só existe no navegador; evita divergência com o HTML do SSR
-  host: { ngSkipHydration: 'true' },
+  host: {
+    ngSkipHydration: 'true',
+    class: 'block sticky top-0 z-50',
+  },
 })
 export class HeaderComponent {
   auth = inject(AuthService);
